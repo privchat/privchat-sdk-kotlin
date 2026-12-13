@@ -1,7 +1,7 @@
 // sdk for HarmonyOS.
 //
 // The ohos Kotlin/Native artifacts (Kuikly, kotlinx) are compiled with Tencent's
-// Kotlin 2.0.21-KBA distribution, which the normal 2.1.21 build cannot consume, so
+// Kotlin 2.0.21-KBA distribution, which the normal 2.4.21 build cannot consume, so
 // HarmonyOS is a parallel build driven by privchat-app's settings.ohos.gradle.kts
 // (the same arrangement as gearui-kit). Sources are the same commonMain + nativeMain;
 // the Rust FFI comes from privchat-sdk built for aarch64-unknown-linux-ohos

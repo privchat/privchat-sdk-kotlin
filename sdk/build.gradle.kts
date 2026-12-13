@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    kotlin("plugin.serialization") version "2.1.21"
+    kotlin("plugin.serialization") version "2.4.21"
     alias(libs.plugins.androidLibrary)
     `maven-publish`
 }
