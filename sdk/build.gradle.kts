@@ -34,7 +34,6 @@ kotlin {
         iosArm64(),
         iosSimulatorArm64(),
         macosArm64(),
-        macosX64(),
     ).forEach { target ->
         target.binaries.framework {
             baseName = "sdk"
