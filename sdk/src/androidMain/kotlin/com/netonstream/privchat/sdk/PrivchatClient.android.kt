@@ -1691,7 +1691,7 @@ actual class PrivchatClient private actual constructor() {
             c.upsertUser(remote.toCoreUpsertUserInput(local))
             profileRefreshPolicy.onSuccess(profileRefreshPolicy.key(userId, context))
             // 回读本地：版本闸可能判定这次响应比库里的旧(晚到的旧响应),那就以库里为准。
-            c.getUserById(userId)?.toSearchedUserDto() ?: remote.toSearchedUserDto()
+            remote.toSearchedUserDto().withLocalDisplay(c.getUserById(userId)?.toSearchedUserDto())
         }.fold(
             onSuccess = { Result.success(it) },
             onFailure = {
