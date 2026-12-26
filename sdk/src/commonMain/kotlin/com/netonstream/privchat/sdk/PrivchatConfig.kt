@@ -31,3 +31,16 @@ data class PrivchatConfig(
      */
     val spkiPins: List<String> = emptyList(),
 )
+
+// Check every fallback before the FFI narrows the port to UShort.
+internal fun PrivchatConfig.endpointError(): SdkError.InvalidParameter? {
+    if (serverEndpoints.isEmpty()) return SdkError.InvalidParameter("serverEndpoints", "At least one endpoint required")
+    serverEndpoints.forEachIndexed { index, endpoint ->
+        if (endpoint.host.isBlank()) return SdkError.InvalidParameter("serverEndpoints[$index].host", "Missing host")
+        if (endpoint.port !in 1..65535) return SdkError.InvalidParameter("serverEndpoints[$index].port", "Expected 1..65535")
+    }
+    return null
+}
+
+internal fun localIdError(id: ULong): SdkError.InvalidParameter? =
+    if (id == 0uL) SdkError.InvalidParameter("localMessageId", "Expected a non-zero message ID") else null

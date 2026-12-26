@@ -614,6 +614,7 @@ actual class PrivchatClient private actual constructor() {
         text: String,
         localMessageId: ULong
     ): Result<ULong> {
+        localIdError(localMessageId)?.let { return Result.failure(it) }
         val c = requireClient().getOrElse { return Result.failure(it) }
         val uid = cachedUserId ?: return Result.failure(SdkError.NotInitialized)
         return runCatching { c.enqueueTextWithLocalId(channelId, channelType, uid, text, localMessageId) }.fold(
@@ -2563,9 +2564,7 @@ actual class PrivchatClient private actual constructor() {
 
     actual companion object {
         actual fun create(config: PrivchatConfig): Result<PrivchatClient> {
-            if (config.serverEndpoints.isEmpty()) {
-                return Result.failure(SdkError.InvalidParameter("serverEndpoints", "At least one endpoint required"))
-            }
+            config.endpointError()?.let { return Result.failure(it) }
 
             return try {
                 val coreConfig = CoreConfig(
