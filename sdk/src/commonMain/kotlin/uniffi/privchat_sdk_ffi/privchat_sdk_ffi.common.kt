@@ -3145,8 +3145,10 @@ data class ChannelSyncState (
         , 
     var `channelType`: kotlin.Int
         , 
-    var `unread`: kotlin.Int
-        
+    var `unread`: kotlin.Int,
+    var `localPts`: kotlin.ULong,
+    var `serverPts`: kotlin.ULong?,
+    var `needsSync`: kotlin.Boolean
 ) {
     
     

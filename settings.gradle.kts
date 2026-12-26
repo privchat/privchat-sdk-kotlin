@@ -23,3 +23,6 @@ include(":sdk")
 include(":sample")
 include(":sample-androidApp")
 project(":sample-androidApp").projectDir = file("sample/androidApp")
+
+// Explicit opt-in. Never packaged in the SDK or the sample app.
+if (providers.gradleProperty("deviceProbe").orNull == "true") include(":device-probe")

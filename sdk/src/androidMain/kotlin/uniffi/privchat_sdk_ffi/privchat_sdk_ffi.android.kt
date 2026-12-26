@@ -11360,19 +11360,28 @@ object FfiConverterTypeChannelSyncState: FfiConverterRustBuffer<ChannelSyncState
             FfiConverterULong.read(buf),
             FfiConverterInt.read(buf),
             FfiConverterInt.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterOptionalULong.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
     override fun allocationSize(value: ChannelSyncState) = (
             FfiConverterULong.allocationSize(value.`channelId`) +
             FfiConverterInt.allocationSize(value.`channelType`) +
-            FfiConverterInt.allocationSize(value.`unread`)
+            FfiConverterInt.allocationSize(value.`unread`) +
+            FfiConverterULong.allocationSize(value.`localPts`) +
+            FfiConverterOptionalULong.allocationSize(value.`serverPts`) +
+            FfiConverterBoolean.allocationSize(value.`needsSync`)
     )
 
     override fun write(value: ChannelSyncState, buf: ByteBuffer) {
             FfiConverterULong.write(value.`channelId`, buf)
             FfiConverterInt.write(value.`channelType`, buf)
             FfiConverterInt.write(value.`unread`, buf)
+            FfiConverterULong.write(value.`localPts`, buf)
+            FfiConverterOptionalULong.write(value.`serverPts`, buf)
+            FfiConverterBoolean.write(value.`needsSync`, buf)
     }
 }
 

@@ -1289,15 +1289,7 @@ actual class PrivchatClient private actual constructor() {
         val c = requireClient().getOrElse { return Result.failure(it) }
         return runCatching {
             c.syncChannel(channelId, channelType.toInt())
-            val state = c.getChannelSyncState(channelId, channelType.toInt())
-            SyncStateEntry(
-                channelId = state.channelId,
-                channelType = state.channelType,
-                localPts = state.unread.toULong(),
-                serverPts = state.unread.toULong(),
-                needsSync = state.unread > 0,
-                lastSyncAt = null,
-            )
+            c.getChannelSyncState(channelId, channelType.toInt()).toSyncEntry()
         }.fold(
             onSuccess = { Result.success(it) },
             onFailure = { Result.failure(toSdkError("syncChannel failed", it)) },
@@ -1308,29 +1300,15 @@ actual class PrivchatClient private actual constructor() {
         val c = requireClient().getOrElse { return Result.failure(it) }
         return runCatching {
             c.syncAllChannels()
-            c.getChannels(200u, 0u).map { channel ->
-                runCatching {
-                    val state = c.getChannelSyncState(channel.channelId, channel.channelType)
-                    SyncStateEntry(
-                        channelId = state.channelId,
-                        channelType = state.channelType,
-                        localPts = state.unread.toULong(),
-                        serverPts = state.unread.toULong(),
-                        needsSync = state.unread > 0,
-                        lastSyncAt = null,
-                    )
+            val entries = mutableListOf<SyncStateEntry>()
+            while (true) {
+                val page = c.getChannels(200u, entries.size.toULong())
+                for (channel in page) {
+                    entries += c.getChannelSyncState(channel.channelId, channel.channelType).toSyncEntry()
                 }
-                    .getOrElse {
-                        SyncStateEntry(
-                            channelId = channel.channelId,
-                            channelType = channel.channelType,
-                            localPts = 0uL,
-                            serverPts = 0uL,
-                            needsSync = false,
-                            lastSyncAt = null,
-                        )
-                    }
+                if (page.size < 200) break
             }
+            entries
         }.fold(
             onSuccess = { Result.success(it) },
             onFailure = { Result.failure(toSdkError("syncAllChannels failed", it)) },
@@ -1340,15 +1318,7 @@ actual class PrivchatClient private actual constructor() {
     actual suspend fun getChannelSyncState(channelId: ULong, channelType: UByte): Result<SyncStateEntry> {
         val c = requireClient().getOrElse { return Result.failure(it) }
         return runCatching {
-            val state = c.getChannelSyncState(channelId, channelType.toInt())
-            SyncStateEntry(
-                channelId = state.channelId,
-                channelType = state.channelType,
-                localPts = state.unread.toULong(),
-                serverPts = state.unread.toULong(),
-                needsSync = state.unread > 0,
-                lastSyncAt = null,
-            )
+            c.getChannelSyncState(channelId, channelType.toInt()).toSyncEntry()
         }.fold(
             onSuccess = { Result.success(it) },
             onFailure = { Result.failure(toSdkError("getChannelSyncState failed", it)) },
@@ -1371,11 +1341,7 @@ actual class PrivchatClient private actual constructor() {
     }
 
     actual suspend fun needsSync(channelId: ULong, channelType: UByte): Result<Boolean> {
-        val c = requireClient().getOrElse { return Result.failure(it) }
-        return runCatching { c.needsSync() }.fold(
-            onSuccess = { Result.success(it) },
-            onFailure = { Result.failure(toSdkError("needsSync failed", it)) },
-        )
+        return getChannelSyncState(channelId, channelType).map { it.needsSync }
     }
 
     actual suspend fun startSupervisedSync(observer: SyncObserver): Result<Unit> {
@@ -2913,17 +2879,6 @@ private fun NetworkHint.toCoreNetworkHint(): uniffi.privchat_sdk_ffi.NetworkHint
     NetworkHint.Ethernet -> uniffi.privchat_sdk_ffi.NetworkHint.ETHERNET
 }
 
-private fun decodeSyncState(raw: String, channelId: ULong, channelType: Int): SyncStateEntry {
-    val obj = parseJsonObject(raw)
-    return SyncStateEntry(
-        channelId = obj.ulong("channel_id") ?: obj.ulong("channelId") ?: channelId,
-        channelType = (obj.long("channel_type") ?: obj.long("channelType") ?: channelType.toLong()).toInt(),
-        localPts = obj.ulong("local_pts") ?: obj.ulong("localPts") ?: 0uL,
-        serverPts = obj.ulong("server_pts") ?: obj.ulong("serverPts") ?: 0uL,
-        needsSync = obj.bool("needs_sync") ?: obj.bool("needsSync") ?: false,
-        lastSyncAt = obj.long("last_sync_at") ?: obj.long("lastSyncAt"),
-    )
-}
 
 private suspend fun listMessageReactionsAsChips(c: CorePrivchatClient, messageId: ULong): List<ReactionChip> {
     val rows = c.listMessageReactions(messageId, 500uL, 0uL).filter { !it.isDeleted }

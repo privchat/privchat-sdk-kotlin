@@ -7,4 +7,7 @@ data class SyncStateEntry(
     val serverPts: ULong,
     val needsSync: Boolean,
     val lastSyncAt: Long?,
+    /** False until a validated server observation. Zero alone is not evidence of sync. */
+    val serverPtsKnown: Boolean = true,
+    val unread: Int = 0,
 )
