@@ -59,20 +59,36 @@ class ProbeActivity : Activity() {
         check(file.delete())
         val id = config.getString("channel").toULong()
         val expected = config.getString("initial").toULong()
+        val run = UUID.fromString(config.optString("run", UUID.randomUUID().toString()))
+        val uid = config.optString("uid")
+        val restoring = config.optBoolean("restore")
         val endpoints = listOf("a", "b").map {
             checkNotNull(parseServerUrl("ws://127.0.0.1:${config.getInt(it)}/gate"))
         }
         val sdk = PrivchatClient.create(PrivchatConfig(
-            dataDir = File(filesDir, UUID.randomUUID().toString()).apply { mkdirs() }.path,
+            dataDir = File(filesDir, run.toString()).apply { mkdirs() }.path,
             serverEndpoints = endpoints, connectionTimeout = 5u
         )).getOrThrow()
         client = sdk
-        phase = "connect"
-        sdk.connect().getOrThrow()
-        phase = "login"
-        val auth = sdk.login(config.getString("user"), config.getString("password"), UUID.randomUUID().toString()).getOrThrow()
-        phase = "authenticate"
-        sdk.authenticate(auth.userId, auth.token, auth.deviceId).getOrThrow()
+        if (restoring) {
+            phase = "offline-cache"
+            check(uid.isNotEmpty() && !config.has("password"))
+            sdk.setCurrentUid(uid).getOrThrow()
+            val cached = sdk.getChannelSyncState(id, 1u).getOrThrow()
+            check(cached.localPts == expected && cached.serverPtsKnown && cached.serverPts == expected)
+            check(cached.unread == 0)
+            report("CACHED $expected")
+            phase = "restore"
+            check(sdk.restoreLocalSession().getOrThrow())
+        } else {
+            phase = "connect"
+            sdk.connect().getOrThrow()
+            phase = "login"
+            val auth = sdk.login(config.getString("user"), config.getString("password"), UUID.randomUUID().toString()).getOrThrow()
+            check(uid.isEmpty() || auth.userId.toString() == uid)
+            phase = "authenticate"
+            sdk.authenticate(auth.userId, auth.token, auth.deviceId).getOrThrow()
+        }
         phase = "bootstrap"
         sdk.runBootstrapSync().getOrThrow()
         suspend fun snapshot(at: ULong, count: Int) {
@@ -82,18 +98,20 @@ class ProbeActivity : Activity() {
             check(s.unread == count)
             check(!sdk.needsSync(id, 1u).getOrThrow())
         }
-        phase = "baseline"
-        sdk.markReadToPts(id, expected).getOrThrow()
-        snapshot(expected, 0)
-        report("READY")
-        background.await()
-        phase = "background"
-        sdk.enterBackground().getOrThrow()
-        report("BACKGROUND")
-        resumed.await()
-        phase = "foreground"
-        sdk.enterForeground().getOrThrow()
-        report("FOREGROUND")
+        if (!restoring) {
+            phase = "baseline"
+            sdk.markReadToPts(id, expected).getOrThrow()
+            snapshot(expected, 0)
+            report("READY")
+            background.await()
+            phase = "background"
+            sdk.enterBackground().getOrThrow()
+            report("BACKGROUND")
+            resumed.await()
+            phase = "foreground"
+            sdk.enterForeground().getOrThrow()
+            report("FOREGROUND")
+        }
         val head = expected + 2uL
         withTimeout(45_000) {
             while (sdk.getChannelCurrentPts(id, 1u).getOrNull() != head) delay(350)
