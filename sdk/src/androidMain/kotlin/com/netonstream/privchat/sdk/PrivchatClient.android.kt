@@ -2865,7 +2865,11 @@ private fun StoredMessage.toCommonMessage(
         (messageType == ContentMessageType.IMAGE.value || messageType == ContentMessageType.VIDEO.value)) {
         c.resolveThumbnailPath(uid, messageId.toLong(), createdAt)
     } else null
-    val resolvedMedia = if (c != null && uid != null) {
+    // Plain text has no media path. Keep legacy rows with media metadata on
+    // the original resolver, including partially downloaded attachments.
+    val plainText = messageType == ContentMessageType.TEXT.value &&
+        !mediaDownloaded && mimeType.isNullOrEmpty()
+    val resolvedMedia = if (!plainText && c != null && uid != null) {
         c.resolveAttachmentPath(uid, messageId.toLong(), createdAt, null)
     } else null
     return MessageEntry(
