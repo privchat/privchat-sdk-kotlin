@@ -1211,21 +1211,7 @@ actual class PrivchatClient private actual constructor() {
     actual suspend fun getChannels(limit: UInt, offset: UInt): Result<List<ChannelListEntry>> {
         val c = requireClient().getOrElse { return Result.failure(it) }
         return runCatching {
-            val raw = c.getChannels(limit.toULong(), offset.toULong())
-            raw.forEachIndexed { idx, ch ->
-                Log.i(
-                    "PrivchatClient",
-                    "[DBG][rawChannel][$idx] id=${ch.channelId} type=${ch.channelType} channelName='${ch.channelName}' remark='${ch.channelRemark}' unread=${ch.unreadCount}"
-                )
-            }
-            raw.map { it.toCommonChannel() }.also { mapped ->
-                mapped.forEachIndexed { idx, ch ->
-                    Log.i(
-                        "PrivchatClient",
-                        "[DBG][mappedChannel][$idx] id=${ch.channelId} type=${ch.channelType} isDm=${ch.isDm} name='${ch.name}'"
-                    )
-                }
-            }
+            c.getChannels(limit.toULong(), offset.toULong()).map { it.toCommonChannel() }
         }.fold(
             onSuccess = { Result.success(it) },
             onFailure = { Result.failure(toSdkError("getChannels failed", it)) },
