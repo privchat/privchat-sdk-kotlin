@@ -47,7 +47,7 @@ client.runBootstrapSync()
 |---|---|
 | JDK | 17+ |
 | Kotlin | 2.1.21 |
-| Rust | 配合 UniFFI 0.31 |
+| Rust | 配合 UniFFI 0.32 |
 | Android | SDK + NDK，另需 `cargo install cargo-ndk` |
 | Apple | Xcode |
 
@@ -168,10 +168,7 @@ KMP_BINDGEN=/abs/path/to/uniffi-bindgen-kotlin-multiplatform ./scripts/regenerat
 
 ### contract version
 
-`uniffi-bindgen-kotlin-multiplatform` v0.4.3 内置的是 `uniffi_bindgen` 0.28.3，生成的
-Android 绑定里写的是 `bindings_contract_version = 26`；而 `privchat-sdk` 用 UniFFI 0.31
-构建 scaffolding，contract version 是 **30**。不处理的话，这个不一致**只在运行期**才暴露，
-报 `UniFFI contract version mismatch`。
+UniFFI 0.32 的元数据使用 `uniffi-bindgen-kotlin-multiplatform` v1.3.5 生成。旧版 v0.4.3 无法解码该库，需要一起重建原生库和 Kotlin 绑定。
 
 `regenerate-uniffi.sh` 与 `build-ios.sh` 会自动改写成 30。需要覆盖时：
 

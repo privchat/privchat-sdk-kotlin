@@ -48,7 +48,7 @@ client.runBootstrapSync()
 |---|---|
 | JDK | 17+ |
 | Kotlin | 2.1.21 |
-| Rust | with UniFFI 0.31 |
+| Rust | with UniFFI 0.32 |
 | Android | SDK + NDK, plus `cargo install cargo-ndk` |
 | Apple | Xcode |
 
@@ -176,10 +176,7 @@ The usual full loop after an FFI change:
 
 ### Contract version
 
-`uniffi-bindgen-kotlin-multiplatform` v0.4.3 embeds `uniffi_bindgen` 0.28.3, which writes
-`bindings_contract_version = 26` into the Android binding — but `privchat-sdk` builds its
-scaffolding with UniFFI 0.31, whose contract version is **30**. Left alone, that mismatch
-only surfaces at runtime as a `UniFFI contract version mismatch`.
+Use `uniffi-bindgen-kotlin-multiplatform` v1.3.5 for the UniFFI 0.32 metadata. The v0.4.3 generator cannot decode this library. Rebuild the native library and Kotlin bindings together.
 
 `regenerate-uniffi.sh` and `build-ios.sh` rewrite it to 30 automatically. To override:
 

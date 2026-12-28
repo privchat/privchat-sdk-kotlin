@@ -807,6 +807,8 @@ import kotlinx.coroutines.withContext
 
 
 
+
+
 internal interface UniffiLib {
     companion object {
         internal val INSTANCE: UniffiLib by lazy {
@@ -1247,6 +1249,8 @@ internal interface UniffiLib {
     fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_reactions(`ptr`: Long,`serverMessageId`: Long,
     ): Long
     fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_reactions_batch(`ptr`: Long,`serverMessageIds`: RustBufferByValue,
+    ): Long
+    fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_read_local_channels(`ptr`: Long,`keys`: RustBufferByValue,`messageLimit`: Int,
     ): Long
     fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_recache_self_avatar(`ptr`: Long,`avatarUrl`: RustBufferByValue,
     ): Long
@@ -2041,6 +2045,8 @@ internal interface UniffiLib {
     fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_reactions(
     ): Short
     fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_reactions_batch(
+    ): Short
+    fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_read_local_channels(
     ): Short
     fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_recache_self_avatar(
     ): Short
@@ -3154,6 +3160,10 @@ internal class UniffiLibInstance: UniffiLib {
     ): Long
         = cinterop.uniffi_privchat_sdk_ffi_fn_method_privchatclient_reactions_batch(`ptr`,`serverMessageIds`,)
     
+    override fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_read_local_channels(`ptr`: Long,`keys`: RustBufferByValue,`messageLimit`: Int,
+    ): Long
+        = cinterop.uniffi_privchat_sdk_ffi_fn_method_privchatclient_read_local_channels(`ptr`,`keys`,`messageLimit`,)
+
     override fun uniffi_privchat_sdk_ffi_fn_method_privchatclient_recache_self_avatar(`ptr`: Long,`avatarUrl`: RustBufferByValue,
     ): Long
         = cinterop.uniffi_privchat_sdk_ffi_fn_method_privchatclient_recache_self_avatar(`ptr`,`avatarUrl`,)
@@ -4742,6 +4752,10 @@ internal class UniffiLibInstance: UniffiLib {
     ): Short
         = cinterop.uniffi_privchat_sdk_ffi_checksum_method_privchatclient_reactions_batch()
     
+    override fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_read_local_channels(
+    ): Short
+        = cinterop.uniffi_privchat_sdk_ffi_checksum_method_privchatclient_read_local_channels()
+
     override fun uniffi_privchat_sdk_ffi_checksum_method_privchatclient_recache_self_avatar(
     ): Short
         = cinterop.uniffi_privchat_sdk_ffi_checksum_method_privchatclient_recache_self_avatar()
@@ -9800,6 +9814,27 @@ actual open class PrivchatClient: Disposable, PrivchatClientInterface {
     }
 
     
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    actual override suspend fun `readLocalChannels`(`keys`: List<GetChannelPtsInput>, `messageLimit`: kotlin.UInt) : List<LocalChannelPageItem> {
+        return uniffiRustCallAsync(
+        callWithHandle { thisHandle ->
+            UniffiLib.INSTANCE.uniffi_privchat_sdk_ffi_fn_method_privchatclient_read_local_channels(
+                thisHandle,
+                FfiConverterSequenceTypeGetChannelPtsInput.lower(`keys`),FfiConverterUInt.lower(`messageLimit`),
+            )
+        },
+        { future, callback, continuation -> UniffiLib.INSTANCE.ffi_privchat_sdk_ffi_rust_future_poll_rust_buffer(future, callback, continuation) },
+        { future, continuation -> UniffiLib.INSTANCE.ffi_privchat_sdk_ffi_rust_future_complete_rust_buffer(future, continuation) },
+        { future -> UniffiLib.INSTANCE.ffi_privchat_sdk_ffi_rust_future_free_rust_buffer(future) },
+        { future -> UniffiLib.INSTANCE.ffi_privchat_sdk_ffi_rust_future_cancel_rust_buffer(future) },
+        // lift function
+        { FfiConverterSequenceTypeLocalChannelPageItem.lift(it) },
+        // Error FFI converter
+        PrivchatFfiExceptionErrorHandler,
+    )
+    }
+
+
     /**
      * [`Self::recache_user_avatar`] 的便捷封装 = recache 当前登录用户头像。
      */
@@ -14282,6 +14317,28 @@ object FfiConverterTypeLocalAttachmentMetadataInput: FfiConverterRustBuffer<Loca
             FfiConverterOptionalUInt.write(value.`thumbnailWidth`, buf)
             FfiConverterOptionalUInt.write(value.`thumbnailHeight`, buf)
             FfiConverterOptionalString.write(value.`extensionJson`, buf)
+    }
+}
+
+
+
+
+object FfiConverterTypeLocalChannelPageItem: FfiConverterRustBuffer<LocalChannelPageItem> {
+    override fun read(buf: ByteBuffer): LocalChannelPageItem {
+        return LocalChannelPageItem(
+            FfiConverterTypeChannelSyncState.read(buf),
+            FfiConverterSequenceTypeStoredMessage.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LocalChannelPageItem) = (
+            FfiConverterTypeChannelSyncState.allocationSize(value.`state`) +
+            FfiConverterSequenceTypeStoredMessage.allocationSize(value.`messages`)
+    )
+
+    override fun write(value: LocalChannelPageItem, buf: ByteBuffer) {
+            FfiConverterTypeChannelSyncState.write(value.`state`, buf)
+            FfiConverterSequenceTypeStoredMessage.write(value.`messages`, buf)
     }
 }
 
@@ -19906,6 +19963,31 @@ public object FfiConverterSequenceTypeLocalAccountSummary: FfiConverterRustBuffe
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeLocalAccountSummary.write(it, buf)
+        }
+    }
+}
+
+
+
+
+public object FfiConverterSequenceTypeLocalChannelPageItem: FfiConverterRustBuffer<List<LocalChannelPageItem>> {
+    override fun read(buf: ByteBuffer): List<LocalChannelPageItem> {
+        val len = buf.getInt()
+        return List<LocalChannelPageItem>(len) {
+            FfiConverterTypeLocalChannelPageItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LocalChannelPageItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLocalChannelPageItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LocalChannelPageItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLocalChannelPageItem.write(it, buf)
         }
     }
 }

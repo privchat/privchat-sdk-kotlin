@@ -436,6 +436,8 @@ int64_t uniffi_privchat_sdk_ffi_fn_method_privchatclient_reactions(int64_t ptr, 
 );
 int64_t uniffi_privchat_sdk_ffi_fn_method_privchatclient_reactions_batch(int64_t ptr, RustBuffer serverMessageIds
 );
+int64_t uniffi_privchat_sdk_ffi_fn_method_privchatclient_read_local_channels(int64_t ptr, RustBuffer keys, int32_t messageLimit
+);
 int64_t uniffi_privchat_sdk_ffi_fn_method_privchatclient_recache_self_avatar(int64_t ptr, RustBuffer avatarUrl
 );
 int64_t uniffi_privchat_sdk_ffi_fn_method_privchatclient_recache_user_avatar(int64_t ptr, int64_t userId, RustBuffer avatarUrl
@@ -1448,6 +1450,9 @@ int16_t uniffi_privchat_sdk_ffi_checksum_method_privchatclient_reactions(void
 );
 int16_t uniffi_privchat_sdk_ffi_checksum_method_privchatclient_reactions_batch(void
     
+);
+int16_t uniffi_privchat_sdk_ffi_checksum_method_privchatclient_read_local_channels(void
+
 );
 int16_t uniffi_privchat_sdk_ffi_checksum_method_privchatclient_recache_self_avatar(void
     

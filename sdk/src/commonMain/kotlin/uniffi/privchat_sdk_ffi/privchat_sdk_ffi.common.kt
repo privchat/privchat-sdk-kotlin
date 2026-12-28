@@ -712,6 +712,8 @@ interface PrivchatClientInterface {
     
         @Throws(PrivchatFfiException::class,kotlin.coroutines.cancellation.CancellationException::class)suspend fun `reactionsBatch`(`serverMessageIds`: List<kotlin.ULong>): ReactionsBatchView
     
+        @Throws(PrivchatFfiException::class,kotlin.coroutines.cancellation.CancellationException::class)suspend fun `readLocalChannels`(`keys`: List<GetChannelPtsInput>, `messageLimit`: kotlin.UInt): List<LocalChannelPageItem>
+
     /**
      * [`Self::recache_user_avatar`] 的便捷封装 = recache 当前登录用户头像。
      */
@@ -2131,6 +2133,10 @@ expect open class PrivchatClient: Disposable, PrivchatClientInterface {
     override suspend fun `reactionsBatch`(`serverMessageIds`: List<kotlin.ULong>) : ReactionsBatchView
 
     
+    @Suppress("ASSIGNED_BUT_NEVER_ACCESSED_VARIABLE")
+    override suspend fun `readLocalChannels`(`keys`: List<GetChannelPtsInput>, `messageLimit`: kotlin.UInt) : List<LocalChannelPageItem>
+
+
     /**
      * [`Self::recache_user_avatar`] 的便捷封装 = recache 当前登录用户头像。
      */
@@ -3149,6 +3155,7 @@ data class ChannelSyncState (
     var `localPts`: kotlin.ULong,
     var `serverPts`: kotlin.ULong?,
     var `needsSync`: kotlin.Boolean
+
 ) {
     
     
@@ -4008,6 +4015,19 @@ data class LocalAttachmentMetadataInput (
 ) {
     
     
+    companion object
+}
+
+
+
+data class LocalChannelPageItem (
+    var `state`: ChannelSyncState
+        ,
+    var `messages`: List<StoredMessage>
+
+) {
+
+
     companion object
 }
 
@@ -7030,6 +7050,8 @@ enum class TypingActionType {
 
     companion object
 }
+
+
 
 
 

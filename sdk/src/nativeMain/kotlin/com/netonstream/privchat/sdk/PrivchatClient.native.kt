@@ -1303,8 +1303,10 @@ actual class PrivchatClient private actual constructor() {
             val entries = mutableListOf<SyncStateEntry>()
             while (true) {
                 val page = c.getChannels(200u, entries.size.toULong())
-                for (channel in page) {
-                    entries += c.getChannelSyncState(channel.channelId, channel.channelType).toSyncEntry()
+                for (chunk in page.chunked(64)) {
+                    val keys = chunk.map { it.channelId to it.channelType }
+                    check(requireClient().getOrThrow() === c)
+                    entries += readLocalChannels(keys).getOrThrow().map { it.state }
                 }
                 if (page.size < 200) break
             }
@@ -1313,6 +1315,34 @@ actual class PrivchatClient private actual constructor() {
             onSuccess = { Result.success(it) },
             onFailure = { Result.failure(toSdkError("syncAllChannels failed", it)) },
         )
+    }
+
+    actual suspend fun readLocalChannels(
+        keys: List<Pair<ULong, Int>>, messageLimit: Int
+    ): Result<List<LocalChannelRead>> {
+        val c = requireClient().getOrElse { return Result.failure(it) }
+        val owner = cachedUserId
+        val requested = keys.toList()
+        return try {
+            kotlinx.coroutines.withContext(Dispatchers.Default) {
+                validateLocalChannelPage(requested, messageLimit)
+                val input = requested.map { (id, kind) -> GetChannelPtsInput(id, kind.toUByte()) }
+                val page = c.readLocalChannels(input, messageLimit.toUInt())
+                check(page.size == requested.size)
+                val rows = page.mapIndexed { index, row ->
+                    val state = row.state.toSyncEntry()
+                    check((state.channelId to state.channelType) == requested[index])
+                    check(row.messages.size <= messageLimit)
+                    LocalChannelRead(state, row.messages.map { it.toCommonMessage(c, owner) })
+                }
+                check(c === requireClient().getOrThrow() && owner == cachedUserId)
+                Result.success(rows)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(toSdkError("readLocalChannels failed", e))
+        }
     }
 
     actual suspend fun getChannelSyncState(channelId: ULong, channelType: UByte): Result<SyncStateEntry> {

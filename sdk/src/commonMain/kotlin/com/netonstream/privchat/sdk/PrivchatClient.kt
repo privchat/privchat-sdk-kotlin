@@ -392,6 +392,9 @@ expect class PrivchatClient private constructor() {
     suspend fun syncEntities(type: String, scope: String?): Result<UInt>
     suspend fun syncChannel(channelId: ULong, channelType: UByte): Result<SyncStateEntry>
     suspend fun syncAllChannels(): Result<List<SyncStateEntry>>
+    /** Local storage only. Preserves order, including duplicate keys. */
+    suspend fun readLocalChannels(keys: List<Pair<ULong, Int>>, messageLimit: Int = 0): Result<List<LocalChannelRead>>
+
     suspend fun getChannelSyncState(channelId: ULong, channelType: UByte): Result<SyncStateEntry>
     suspend fun getChannelCurrentPts(channelId: ULong, channelType: UByte): Result<ULong>
     suspend fun needsSync(channelId: ULong, channelType: UByte): Result<Boolean>
