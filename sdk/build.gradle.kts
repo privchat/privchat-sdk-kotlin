@@ -164,6 +164,13 @@ val cargoBuildAndroid = tasks.register<CargoNdkTask>("privchatCargoBuildAndroid"
     jniOut.set(layout.buildDirectory.dir("generated/jniLibs"))
     ndkDir.set(ndkDirPath ?: "")
     gitSha.set(sdkGitShaProvider)
+    // A second edit to the core SDK keeps the same "-dirty" SHA and does
+    // not touch the FFI crate. Track source files, never Cargo's target tree.
+    inputs.files(privchatSdkDir.asFileTree.matching {
+        include("Cargo.toml", "Cargo.lock", ".cargo/config.toml")
+        include("crates/privchat-sdk/Cargo.toml", "crates/privchat-sdk/build.rs")
+        include("crates/privchat-sdk/src/**", "crates/privchat-sdk/migrations/**")
+    }).withPropertyName("coreSdkInputs").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("nativeDebugSymbols", "line-tables-v1")
 }
 
