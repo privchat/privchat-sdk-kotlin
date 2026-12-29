@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    kotlin("plugin.serialization") version "2.4.21"
+    kotlin("plugin.serialization") version "2.5.0"
     alias(libs.plugins.androidLibrary)
     `maven-publish`
 }
@@ -92,6 +92,7 @@ kotlin {
 
 android {
     namespace = "com.netonstream.privchat.sdk"
+    ndkVersion = libs.versions.ndk.get()
     compileSdk = 36
     defaultConfig { minSdk = 24 }
     buildFeatures { buildConfig = false }
@@ -138,6 +139,16 @@ val ndkDirPath = localProps.getProperty("ndk.dir") ?: run {
 val cargoPath = localProps.getProperty("cargo.dir")?.let { "$it/cargo${if (os.isWindows) ".exe" else ""}" }
     ?: System.getenv("CARGO_HOME")?.let { "$it/bin/cargo${if (os.isWindows) ".exe" else ""}" }
     ?: "${System.getProperty("user.home")}/.cargo/bin/cargo${if (os.isWindows) ".exe" else ""}"
+// A rustup proxy can switch toolchains when Cargo enters a dependency's
+// directory (e.g. dashmap pins 1.85). Prefer the compiler next to an explicitly
+// configured Cargo distribution, while respecting caller overrides and proxies.
+val ffiRustc = providers.environmentVariable("RUSTC").orElse(providers.provider {
+    localProps.getProperty("cargo.dir")?.let { dir ->
+        File(dir, if (os.isWindows) "rustc.exe" else "rustc")
+            .takeIf { it.canExecute() && it.parentFile.parentFile?.resolve("lib/rustlib")?.isDirectory == true }
+            ?.absolutePath
+    }
+})
 val privchatFfiManifest = privchatRustDir.file("Cargo.toml")
 
 fun runGitInSdk(vararg args: String): String = try {
@@ -160,6 +171,7 @@ val sdkGitShaProvider = providers.provider {
 val cargoBuildAndroid = tasks.register<CargoNdkTask>("privchatCargoBuildAndroid") {
     abis.set(targetAbis)
     cargoBin.set(providers.provider { cargoPath })
+    rustcBin.set(ffiRustc)
     rustDir.set(privchatRustDir)
     jniOut.set(layout.buildDirectory.dir("generated/jniLibs"))
     ndkDir.set(ndkDirPath ?: "")
@@ -169,6 +181,7 @@ val cargoBuildAndroid = tasks.register<CargoNdkTask>("privchatCargoBuildAndroid"
 
 val cargoBuildHost = tasks.register<CargoHostTask>("privchatCargoBuildHost") {
     cargoBin.set(providers.provider { cargoPath })
+    rustcBin.set(ffiRustc)
     rustDir.set(privchatRustDir)
     sdkSourceDir.set(privchatSdkDir)
     jniOut.set(layout.buildDirectory.dir("nativeLibs/privchat"))
@@ -185,6 +198,7 @@ fun registerAppleFfiBuildTask(taskName: String, targetTriple: String) = tasks.re
     group = "build"
     description = "Build privchat-sdk-ffi for $targetTriple"
     workingDir = rootProject.file("../privchat-sdk")
+    ffiRustc.orNull?.let { environment("RUSTC", it) }
     inputs.file(privchatFfiManifest)
     inputs.property("gitSha", sdkGitShaProvider)
     outputs.file(outputLib)
@@ -235,6 +249,7 @@ tasks.register("privchatCargoBuildAppleFfi") {
 @DisableCachingByDefault(because = "Builds native code")
 abstract class CargoHostTask @Inject constructor(private val execOps: org.gradle.process.ExecOperations) : DefaultTask() {
     @get:Input abstract val cargoBin: Property<String>
+    @get:Optional @get:Input abstract val rustcBin: Property<String>
     @get:InputDirectory abstract val rustDir: DirectoryProperty
     @get:Optional @get:InputDirectory abstract val sdkSourceDir: DirectoryProperty
     @get:OutputDirectory abstract val jniOut: DirectoryProperty
@@ -247,6 +262,7 @@ abstract class CargoHostTask @Inject constructor(private val execOps: org.gradle
             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss XXX"))
         execOps.exec {
             workingDir = rustDirFile
+            rustcBin.orNull?.let { environment("RUSTC", it) }
             environment("GIT_SHA", gitSha.get())
             environment("FFI_BUILD_TIMESTAMP", buildTime)
             commandLine(cargoBin.get(), "build", "--release")
@@ -267,6 +283,7 @@ abstract class CargoHostTask @Inject constructor(private val execOps: org.gradle
 abstract class CargoNdkTask @Inject constructor(private val execOps: org.gradle.process.ExecOperations) : DefaultTask() {
     @get:Input abstract val abis: ListProperty<String>
     @get:Input abstract val cargoBin: Property<String>
+    @get:Optional @get:Input abstract val rustcBin: Property<String>
     @get:InputDirectory abstract val rustDir: DirectoryProperty
     @get:OutputDirectory abstract val jniOut: DirectoryProperty
     @get:Optional @get:Input abstract val ndkDir: Property<String>
@@ -284,6 +301,7 @@ abstract class CargoNdkTask @Inject constructor(private val execOps: org.gradle.
         abis.get().forEach { abi ->
             execOps.exec {
                 workingDir = rustDirFile
+            rustcBin.orNull?.let { environment("RUSTC", it) }
                 environment("ANDROID_NDK_HOME", ndk)
                 // AGP extracts symbols before stripping the installed library.
                 environment("CARGO_PROFILE_RELEASE_DEBUG", "1")
