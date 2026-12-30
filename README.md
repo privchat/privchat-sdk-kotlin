@@ -2,6 +2,8 @@
 
 *[简体中文](./README.zh-Hans.md)*
 
+The SDK uses msgtrans 2.1.0 through Rust and UniFFI. Packet metadata carries optional transport context. Keep application fields in the payload and leave metadata empty for ordinary requests.
+
 Kotlin Multiplatform bindings for [**privchat-sdk**](https://github.com/privchat/privchat-sdk),
 the PrivChat client SDK written in Rust. One Kotlin API over that core, for Android and
 Kotlin/Native (iOS, macOS, Linux, Windows).

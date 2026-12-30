@@ -157,6 +157,10 @@ val sdkGitShaProvider = providers.provider {
     if (dirty && base != "unknown") "$base-dirty" else base
 }
 
+// Cargo's path dependencies can change without a new SDK Git SHA.
+val transportInputs = rootProject.fileTree("../msgtrans/crates/msgtrans") {
+    include("Cargo.toml", "build.rs", "src/**")
+}
 val cargoBuildAndroid = tasks.register<CargoNdkTask>("privchatCargoBuildAndroid") {
     abis.set(targetAbis)
     cargoBin.set(providers.provider { cargoPath })
@@ -171,6 +175,7 @@ val cargoBuildAndroid = tasks.register<CargoNdkTask>("privchatCargoBuildAndroid"
         include("crates/privchat-sdk/Cargo.toml", "crates/privchat-sdk/build.rs")
         include("crates/privchat-sdk/src/**", "crates/privchat-sdk/migrations/**")
     }).withPropertyName("coreSdkInputs").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(transportInputs).withPropertyName("msgtransInputs").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.property("nativeDebugSymbols", "line-tables-v1")
 }
 
@@ -178,6 +183,7 @@ val cargoBuildHost = tasks.register<CargoHostTask>("privchatCargoBuildHost") {
     cargoBin.set(providers.provider { cargoPath })
     rustDir.set(privchatRustDir)
     sdkSourceDir.set(privchatSdkDir)
+    inputs.files(transportInputs).withPropertyName("msgtransInputs").withPathSensitivity(PathSensitivity.RELATIVE)
     jniOut.set(layout.buildDirectory.dir("nativeLibs/privchat"))
     gitSha.set(sdkGitShaProvider)
 }

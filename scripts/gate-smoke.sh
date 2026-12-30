@@ -27,7 +27,7 @@ cd "$RUST_DIR"
 cargo check -p privchat-sdk -p privchat-sdk-ffi
 
 echo "[gate] cargo test (sdk core)"
-cargo test -p privchat-sdk --lib
+cargo test --locked -p privchat-sdk --lib --test msgtrans_metadata
 
 echo "[gate] kotlin compile (ios+android)"
 cd "$KOTLIN_DIR"

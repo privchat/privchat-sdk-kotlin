@@ -2,6 +2,8 @@
 
 *[English](./README.md)*
 
+本 SDK 通过 Rust 和 UniFFI 使用 msgtrans 2.1.0。帧 metadata 承载可选的传输上下文，普通请求默认留空，业务字段放在 payload 中。
+
 [**privchat-sdk**](https://github.com/privchat/privchat-sdk)（用 Rust 编写的 PrivChat
 客户端 SDK）的 Kotlin Multiplatform 绑定。在该内核之上提供一套 Kotlin API，覆盖 Android
 与 Kotlin/Native（iOS、macOS、Linux、Windows）。
